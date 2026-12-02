@@ -150,6 +150,32 @@ main { max-width: 1180px; margin: 0 auto; padding-block: 32px 96px;
 .inbox-item p { margin: 0; color: var(--ink-2); font-size: 14px; }
 .inbox-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .inbox-actions .btn { white-space: nowrap; }
+/* PDF 가져오기 */
+.imp-grid { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.imp-card { padding: 20px; } .imp-card h2 { margin: 0 0 12px; font-size: 19px; } .imp-card .callout { margin: 14px 0; font-size: 14px; }
+.imp-help { margin: 0 0 12px; color: var(--ink-2); font-size: 14px; }
+.imp-drop { display: grid; gap: 4px; place-items: center; text-align: center; padding: 28px 16px; border: 2px dashed var(--line); border-radius: var(--radius); background: var(--bg); cursor: pointer; color: var(--ink-2); }
+.imp-drop:hover, .imp-drop.over { border-color: var(--accent); background: var(--accent-soft); }
+.imp-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; } .imp-drop b { color: var(--ink); } .imp-drop span { font-size: 13px; }
+.imp-files { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+.imp-file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.imp-no { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; }
+.imp-meta { display: grid; gap: 2px; min-width: 0; } .imp-meta b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .imp-meta small { color: var(--ink-3); font-size: 13px; }
+.imp-err { color: var(--red); } .imp-ctl { display: flex; gap: 4px; }
+.imp-thumbs-head { font-size: 14px; font-weight: 500; margin: 14px 0 8px; color: var(--ink-2); }
+.imp-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; }
+.imp-thumb { position: relative; display: grid; gap: 4px; padding: 6px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: pointer; font-size: 12px; color: var(--ink-3); }
+.imp-thumb img { width: 100%; height: 84px; object-fit: contain; background: var(--surface-2); border-radius: 4px; }
+.imp-thumb input { position: absolute; top: 10px; left: 10px; width: 18px; height: 18px; }
+.imp-thumb.off img { opacity: .3; } .imp-thumb.off { border-style: dashed; }
+.imp-opt { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; font-size: 15px; }
+.imp-actions { display: flex; justify-content: flex-end; margin-top: 8px; }
+.imp-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.imp-log li { padding-left: 14px; position: relative; } .imp-log li::before { content: ""; position: absolute; left: 0; top: .6em; width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }
+.imp-log li.ok::before { background: var(--green); } .imp-log li.warn::before { background: var(--amber); } .imp-log li.error { color: var(--red); } .imp-log li.error::before { background: var(--red); }
+.imp-preview { margin: 12px 0 0; padding: 10px 12px; max-height: 180px; overflow: auto; white-space: pre-wrap; word-break: break-word; font-size: 12px; background: var(--surface-2); border-radius: 8px; color: var(--ink-2); }
+@media (max-width: 900px) { .imp-grid { grid-template-columns: minmax(0, 1fr); } }
+.head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .pos-note { margin: 0; font-size: 15px; } .pos-note b { font-size: 17px; margin-right: 4px; } .pos-note .muted { font-size: 13px; }
 .stack { display: grid; gap: 12px; }
 .panel-buttons { display: grid; gap: 8px; }
@@ -904,14 +930,14 @@ function viewInbox() {
   const items = byStatus('inbox').sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)));
   const quickable = items.filter((it) => it.suggestedCourse && (it.suggestedCourse.id || it.suggestedCourse.title));
   $app.innerHTML = `<div class="page-head"><div><h1>검토함</h1><p>새로 생성된 강의입니다. 읽어 보고 강좌에 넣을지, 반려할지 정하세요.</p></div>
-    ${S.canEdit && quickable.length > 1 ? `<button class="btn primary" type="button" id="approve-all">✓ 전체 승인 (${quickable.length}개)</button>` : ''}</div>
+    ${S.canEdit ? `<div class="head-actions"><a class="btn" href="#import">PDF 가져오기</a>${quickable.length > 1 ? `<button class="btn primary" type="button" id="approve-all">✓ 전체 승인 (${quickable.length}개)</button>` : ''}</div>` : ''}</div>
     ${items.length ? `<div class="stack">${items.map((it) => { const sc = it.suggestedCourse;
       return `<div class="card inbox-item"><div>
         <div class="eyebrow">${sc ? `제안: ${esc(sc.title || sc.id)}${it.suggestedOrder ? ` ${it.suggestedOrder}강` : ''}${S.courses.has(sc.id) ? '' : ' (새 강좌)'}` : '강좌 미지정'} · ${fmtDate(it.createdAt)}</div>
         <h3><a href="#review-${it.id}">${esc(it.title)}</a></h3><p>${esc(it.subtitle || it.summary)}</p>${statChips(it.stats)}</div>
         <div class="inbox-actions"><a class="btn" href="#review-${it.id}">검토하기</a>${S.canEdit && sc && (sc.id || sc.title)
           ? `<button class="btn primary" type="button" data-quick="${esc(it.id)}">✓ 승인하기</button>` : ''}</div></div>`; }).join('')}</div>`
-    : emptyState('검토할 강의가 없습니다', '새 강의가 생성되면 이곳에 나타납니다.')}`;
+    : emptyState('검토할 강의가 없습니다', '새 강의가 생성되면 이곳에 나타납니다.', S.canEdit ? '<p><a class="btn primary" href="#import">PDF로 강의 만들기</a></p>' : '')}`;
   $app.querySelectorAll('[data-quick]').forEach((b) => b.addEventListener('click', () => quickApprove(b.dataset.quick, b)));
   document.getElementById('approve-all')?.addEventListener('click', (e) => approveAll(quickable.map((it) => it.id), e.currentTarget));
 }
@@ -1123,6 +1149,354 @@ function viewRejected() {
       <p>${it.rejection?.reason ? '사유: ' + esc(it.rejection.reason) : '사유 없음'}</p></div><a class="btn" href="#r-${it.id}">보기</a></div>`).join('')}</div>`
     : emptyState('반려한 강의가 없습니다', '검토함에서 반려한 강의가 이곳에 모입니다.')}`;
 }
+/* ================= 화면: PDF 가져오기 ================= */
+// PDF → (브라우저에서) 글·그림 추출 → Claude가 강의 원고로 다시 씀 → 쓰인 그림만 자료 저장소에 올림 → 검토함에 초안으로 넣음
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const PDF_LICENSE = '사용자가 올린 PDF에 실린 그림 (저작권 확인 필요)';
+const PDF_PART_CHARS = 45000; // 한 번에 Claude에게 보내는 본문 글자 수 상한 (넘으면 쪽 단위로 나눠 여러 강의로)
+let pdfjsLoading = null;
+const capCache = {};
+async function getCap(name) {
+  if (!(name in capCache)) { try { capCache[name] = (await window.claude?.use?.(name)) || null; } catch { capCache[name] = null; } }
+  return capCache[name];
+}
+function loadScriptOnce(src) {
+  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res;
+    s.onerror = () => rej(new Error('PDF 라이브러리를 불러오지 못했습니다.')); document.head.append(s); });
+}
+function loadPdfjs() {
+  return pdfjsLoading ||= (async () => {
+    await loadScriptOnce(PDFJS + 'pdf.min.js');
+    await loadScriptOnce(PDFJS + 'pdf.worker.min.js'); // 워커를 페이지 안에서 돌린다(외부 워커를 막는 환경 대비)
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js';
+    return window.pdfjsLib;
+  })().catch((e) => { pdfjsLoading = null; throw e; });
+}
+const IMP = { files: [], courseSel: '', newTitle: '', newSub: '', withImages: true, showImages: true, busy: false, ctl: null, log: [], preview: '', done: [] };
+let impSeq = 0;
+const impRender = () => { if (currentRoute === 'import') viewImport(); };
+function impLog(msg, level = '') { IMP.log.push({ msg, level, at: Date.now() }); impRender(); }
+
+/* --- 추출 --- */
+const matMul = (m, n) => [m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1], m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+  m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5]];
+function getImgObj(page, ref) {
+  if (typeof ref !== 'string') return Promise.resolve(ref);
+  const store = ref.startsWith('g_') ? page.commonObjs : page.objs;
+  return new Promise((res) => { const t = setTimeout(() => res(null), 5000); try { store.get(ref, (o) => { clearTimeout(t); res(o); }); } catch { clearTimeout(t); res(null); } });
+}
+function imgObjToCanvas(o) {
+  const w = o?.width, h = o?.height; if (!w || !h) return null;
+  const tmp = document.createElement('canvas'); tmp.width = w; tmp.height = h; const tx = tmp.getContext('2d');
+  if (o.bitmap) tx.drawImage(o.bitmap, 0, 0);
+  else if (o.data && (o.kind === 2 || o.kind === 3)) {
+    const id = tx.createImageData(w, h), d = id.data, s = o.data, n = w * h;
+    if (o.kind === 3) d.set(s.subarray(0, n * 4));
+    else for (let i = 0, j = 0, k = 0; i < n; i++) { d[j++] = s[k++]; d[j++] = s[k++]; d[j++] = s[k++]; d[j++] = 255; }
+    tx.putImageData(id, 0, 0);
+  } else return null;
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const cx = c.getContext('2d');
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(tmp, 0, 0); return c;
+}
+function canvasSignature(c) { // 빈 그림 거르기 + 중복 찾기
+  const t = document.createElement('canvas'); t.width = 16; t.height = 16; const x = t.getContext('2d'); x.drawImage(c, 0, 0, 16, 16);
+  const d = x.getImageData(0, 0, 16, 16).data; const lum = [], inner = [];
+  for (let i = 0; i < d.length; i += 4) { const v = Math.round(0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]); lum.push(v);
+    const px = (i / 4) % 16, py = Math.floor(i / 64); if (px > 1 && px < 14 && py > 1 && py < 14) inner.push(v); }
+  const sdOf = (a) => { const m = a.reduce((p, q) => p + q, 0) / a.length; return Math.sqrt(a.reduce((p, q) => p + (q - m) ** 2, 0) / a.length); };
+  // 테두리만 있는 빈 상자(웹 페이지의 링크 미리보기 틀 등)도 거르도록 안쪽만 따로 본다
+  return { sd: Math.min(sdOf(lum), sdOf(inner)), sig: c.width + 'x' + c.height + ':' + lum.map((v) => (v >> 5)).join('') };
+}
+function canvasToJpeg(c, max = 1600, q = 0.85) {
+  const k = Math.min(1, max / Math.max(c.width, c.height));
+  let src = c;
+  if (k < 1) { src = document.createElement('canvas'); src.width = Math.round(c.width * k); src.height = Math.round(c.height * k);
+    const x = src.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, src.width, src.height); x.drawImage(c, 0, 0, src.width, src.height); }
+  return new Promise((res) => src.toBlob((b) => res({ blob: b, w: src.width, h: src.height }), 'image/jpeg', q));
+}
+async function extractPdf(f) {
+  const lib = await loadPdfjs();
+  const doc = await lib.getDocument({ data: new Uint8Array(await f.file.arrayBuffer()), isEvalSupported: false }).promise;
+  try { const info = (await doc.getMetadata())?.info || {}; f.docTitle = String(info.Title || '').replace(/\s*[:|]\s*네이버\s*블로그\s*$/, '').trim(); f.author = String(info.Author || '').trim(); } catch {}
+  f.pages = doc.numPages; f.pageTexts = []; f.images = []; const seen = new Set(); const O = lib.OPS;
+  for (let p = 1; p <= doc.numPages; p++) {
+    if (f.cancelled) throw new Error('취소했습니다.');
+    f.step = `${p}/${doc.numPages}쪽 읽는 중`; impRender();
+    const page = await doc.getPage(p);
+    const blocks = [];
+    // 글: 같은 높이의 조각을 한 줄로
+    const tc = await page.getTextContent(); let line = null;
+    for (const it of tc.items) {
+      if (typeof it.str !== 'string') continue;
+      // 어떤 PDF는 빈칸을 제어 문자(\u0001 등)로, 한자를 부수 기호(⽊ 등)로 담는다
+      const str = it.str.replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').normalize('NFKC');
+      const y = it.transform[5], x = it.transform[4], fs = Math.hypot(it.transform[2], it.transform[3]) || it.height || 10;
+      if (!line || Math.abs(line.y - y) > Math.max(2, fs * 0.6)) { if (line) blocks.push(line); line = { y, text: '', endX: null }; }
+      // 띄어쓰기를 글자 사이 간격으로만 표시한 PDF도 있어, 간격이 넓으면 빈칸을 넣는다
+      if (line.endX != null && x - line.endX > fs * 0.18 && !/\s$/.test(line.text) && !/^\s/.test(str)) line.text += ' ';
+      line.text += str; line.endX = x + (it.width || 0);
+      if (it.hasEOL) { blocks.push(line); line = null; }
+    }
+    if (line) blocks.push(line);
+    // 그림: 그리는 순서와 위치(현재 변환 행렬)를 따라가며 모은다
+    const ops = await page.getOperatorList(); let ctm = [1, 0, 0, 1, 0, 0]; const stack = [];
+    for (let i = 0; i < ops.fnArray.length; i++) {
+      const fn = ops.fnArray[i], a = ops.argsArray[i];
+      if (fn === O.save) stack.push(ctm);
+      else if (fn === O.restore) ctm = stack.pop() || ctm;
+      else if (fn === O.transform) ctm = matMul(ctm, a);
+      else if (fn === O.paintFormXObjectBegin) { stack.push(ctm); if (Array.isArray(a?.[0]) && a[0].length === 6) ctm = matMul(ctm, a[0]); }
+      else if (fn === O.paintFormXObjectEnd) ctm = stack.pop() || ctm;
+      else if (fn === O.paintImageXObject || fn === O.paintInlineImageXObject) {
+        const y = ctm[5] + ctm[3] / 2; const shownW = Math.hypot(ctm[0], ctm[1]), shownH = Math.hypot(ctm[2], ctm[3]);
+        if (shownW < 60 || shownH < 40) continue; // 아이콘·장식
+        const o = await getImgObj(page, a[0]); const c = imgObjToCanvas(o);
+        if (!c || c.width < 120 || c.height < 90) continue;
+        const { sd, sig } = canvasSignature(c);
+        if (sd < 3 || seen.has(sig)) continue; seen.add(sig);
+        const { blob, w, h } = await canvasToJpeg(c);
+        if (!blob) continue;
+        const key = 'g' + (f.images.length + 1);
+        f.images.push({ key, blob, w, h, page: p, keep: true, url: URL.createObjectURL(blob) });
+        blocks.push({ y, img: key });
+      }
+    }
+    blocks.sort((a, b) => b.y - a.y);
+    f.pageTexts.push(blocks.map((b) => (b.img ? `[그림 ${b.img}]` : b.text.replace(/\s+/g, ' ').trim())).filter(Boolean).join('\n'));
+    page.cleanup();
+  }
+  f.chars = f.pageTexts.reduce((a, t) => a + t.replace(/\[그림 g\d+\]/g, '').replace(/\s/g, '').length, 0);
+  f.scanned = f.chars < 80 * doc.numPages * 0.3; // 글자가 거의 없으면 스캔본으로 본다
+  if (f.scanned) { // 스캔본: 쪽 그림을 Claude에게 보여 준다
+    f.pageShots = [];
+    for (let p = 1; p <= Math.min(doc.numPages, 20); p++) {
+      const page = await doc.getPage(p); const vp0 = page.getViewport({ scale: 1 }); const vp = page.getViewport({ scale: Math.min(2, 1400 / vp0.width) });
+      const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+      f.pageShots.push((await canvasToJpeg(c, 1400, 0.8)).blob);
+    }
+  }
+  await doc.destroy();
+  f.status = 'ready'; f.step = '';
+}
+
+/* --- 강의 만들기 --- */
+function splitParts(f) { // 긴 PDF는 쪽 단위로 나눈다
+  const parts = []; let cur = { from: 1, to: 0, text: '' };
+  f.pageTexts.forEach((t, i) => {
+    const chunk = `\n--- ${i + 1}쪽 ---\n${t}`;
+    if (cur.text.length && cur.text.length + chunk.length > PDF_PART_CHARS) { parts.push(cur); cur = { from: i + 1, to: 0, text: '' }; }
+    cur.text += chunk; cur.to = i + 1;
+  });
+  if (cur.text.length || !parts.length) parts.push(cur);
+  return parts;
+}
+function lecturePrompt({ f, part, nParts, courseTitle, order, batch, imgKeys, sentKeys }) {
+  const name = f.docTitle || f.file.name;
+  return `너는 한국어 학습 앱의 강의 원고를 쓰는 편집자다. 아래는 사용자가 올린 PDF에서 자동으로 뽑은 글이다. 이 자료를 바탕으로 강의 한 편을 써라.
+
+# 자료
+- 파일: ${f.file.name}${f.docTitle ? ` (문서 제목: ${f.docTitle})` : ''}${f.author ? `, 지은이: ${f.author}` : ''}, 전체 ${f.pages}쪽${nParts > 1 ? `, 이번에 쓸 부분: ${part.from}~${part.to}쪽 (${nParts}부분 가운데 ${part.idx + 1}번째)` : ''}
+- 강좌: 「${courseTitle}」 ${order}강이 된다.${batch.length > 1 ? ` 이번에 함께 만드는 강의 순서: ${batch.map((b, i) => `${i + 1}) ${b}`).join(' / ')}` : ''}
+- 자동 추출이라 줄바꿈이 어긋나거나, 머리글·쪽 번호·광고·블로그 메뉴 같은 군더더기가 섞여 있을 수 있다. 군더더기는 무시한다.
+${f.scanned ? '- 이 PDF는 글자를 뽑을 수 없는 스캔본이다. 함께 보낸 이미지가 1쪽부터 차례로 찍은 쪽 사진이니, 그것을 읽고 써라.\n' : ''}
+# 쓰는 원칙
+- 원문의 사실과 주장을 충실히 따르되, 문장을 그대로 베끼지 말고 강의하듯 다시 쓴다. 문체는 "~다"체.
+- 원문에 없는 사실을 지어내지 않는다. 원문의 일화나 수치가 미심쩍으면 "원문에 따르면"이라고 밝힌다.
+- 원문의 핵심 내용을 빠짐없이 담는다. 본문은 원문 분량에 맞추되 대략 4,000~7,000자.
+- 한자·원어가 원문에 있으면 한글 뒤 괄호에 병기한다. 예: 경세제민(經世濟民)
+
+# 구성
+1. 도입 2~3문단: 인상적인 장면이나 질문으로 시작한다. 제목(#)은 쓰지 않는다.
+2. 이어서 이 형식의 상자:
+> [!핵심] 이 강의의 질문
+> 1. …
+> 2. …
+3. 큰 절(## 제목) 3~5개, 각 절 안에 소절(### 제목).
+4. 마지막: "## 정리" 아래에 "> [!핵심] ${order}강 요약" 상자(목록 4~6개), 이어서 "### 생각해 볼 질문"(번호 목록 2~3개).${batch.length > 1 && order < batch.length ? ' 마지막 강이 아니면 "### 다음 강 예고"도 한 문단 쓴다.' : ''}
+
+# 시각자료 (원문에 근거한 내용만, 2개 이상)
+- 표: 마크다운 표, 바로 다음 줄에 "표: 설명".
+- 연표: 다음 형식의 코드 블록. 한 줄에 "날짜 | 사건 | 설명"
+\`\`\`timeline
+1994.12 | 사건 | 설명
+\`\`\`
+- 흐름·관계도: \`\`\`mermaid 블록. 첫 줄은 "%% caption: 설명", 그다음 flowchart. 노드 글자는 큰따옴표로 감싼다.
+- 수치 비교: \`\`\`chart 블록에 Chart.js 설정 JSON. 최상위에 "caption" 문자열을 넣는다. 원문에 나온 수치만 쓴다.
+- 강조 상자: "> [!참고] 제목", "> [!사료] 제목"(직접 인용), "> [!더알아보기] 제목". 제목 다음 줄부터 "> "로 시작하는 내용.
+
+# 그림
+${imgKeys.length ? `- 글 속의 [그림 g번호] 표시는 원래 그 자리에 있던 그림이다. 쓸 수 있는 그림: ${imgKeys.join(', ')}.
+${sentKeys.length ? `- 함께 보낸 이미지 ${sentKeys.length}장은 차례로 ${sentKeys.join(', ')}를 작게 줄인 것이다. 그림이 무엇을 보여 주는지 직접 보고 설명을 써라.${sentKeys.length < imgKeys.length ? ' 보내지 못한 그림은 앞뒤 글과 원문 설명(캡션)으로 짐작해 쓰고, 짐작이 어려우면 넣지 마라.' : ''}\n` : '- 그림의 내용은 앞뒤 글과 원문 설명(캡션)으로 짐작해 설명을 쓰고, 짐작이 어려우면 넣지 마라.\n'}- 강의에 넣을 그림은 알맞은 자리에 한 줄로 쓴다: [[그림 g3 | 그림 설명 1~2문장]]
+- 여러 장을 나란히 놓으려면: [[갤러리 g4, g5 | g4 설명 | g5 설명]]
+- 내용과 관계없는 그림(로고, 아이콘, 광고, 장식, 프로필 사진, 링크 미리보기)은 넣지 않는다. 그림 주소나 출처는 쓰지 않는다(앱이 채운다).` : '- 이 자료에는 쓸 수 있는 그림이 없다. 그림 표시를 쓰지 마라.'}
+
+# 출력
+JSON 하나만 출력한다:
+{"title": "강의 제목", "subtitle": "다루는 내용을 한 줄로", "summary": "강의 소개 3~5문장", "period": "다루는 시기(예: 1975–1993), 없으면 빈 문자열", "objectives": ["…을 설명할 수 있다", "… (3~4개)"], "markdown": "본문 전체"}
+
+# 원문
+${f.scanned ? '(스캔본: 이미지 참조)' : part.text}`;
+}
+function figureBlock(f, im, caption) {
+  const ratio = im.w / im.h;
+  return ['src: asset:' + im.assetId, 'caption: ' + caption.replace(/\n/g, ' ').trim(),
+    `credit: PDF 「${(f.docTitle || f.file.name).replace(/\n/g, ' ')}」 ${im.page}쪽 수록`, 'license: ' + PDF_LICENSE,
+    `source: PDF 파일 「${f.file.name.replace(/\n/g, ' ')}」 ${im.page}쪽`, ratio > 1.6 && im.w >= 900 ? 'width: wide' : ratio < 0.8 ? 'width: narrow' : ''].filter(Boolean).join('\n');
+}
+const FIG_RE = /^\s*\[\[\s*(그림|갤러리)\s+([^\]|]+?)\s*((?:\|[^\]]*)?)\]\]\s*$/;
+function usedImageKeys(md) {
+  const keys = new Set();
+  for (const line of md.split('\n')) { const m = line.match(FIG_RE); if (m) m[2].split(/[,\s]+/).filter(Boolean).forEach((k) => keys.add(k.toLowerCase())); }
+  return keys;
+}
+function placeFigures(md, f) {
+  const byKey = new Map(f.images.filter((im) => im.assetId).map((im) => [im.key, im]));
+  return md.split('\n').map((line) => {
+    const m = line.match(FIG_RE); if (!m) return line;
+    const keys = m[2].split(/[,\s]+/).map((k) => k.toLowerCase()).filter((k) => byKey.has(k));
+    const caps = m[3].split('|').slice(1).map((s) => s.trim());
+    if (!keys.length) return '';
+    if (m[1] === '그림' || keys.length === 1) return '```figure\n' + figureBlock(f, byKey.get(keys[0]), caps[0] || '') + '\n```';
+    return '```gallery\n' + keys.map((k, i) => figureBlock(f, byKey.get(k), caps[i] ?? caps[0] ?? '')).join('\n---\n') + '\n```';
+  }).join('\n').replace(/\n{3,}/g, '\n\n');
+}
+function nextOrderFor(cid) {
+  const c = S.courses.get(cid); let n = c ? courseLectures(c).length : 0;
+  for (const l of S.lectures.values()) if (l.suggestedCourse?.id === cid && l.status !== 'rejected') n = Math.max(n, Number(l.suggestedOrder) || 0);
+  return n + 1;
+}
+async function runImport() {
+  const files = IMP.files.filter((f) => f.status === 'ready');
+  if (!files.length || IMP.busy) return;
+  const sample = await getCap('sample'); const assets = await getCap('assets');
+  if (!sample) return toast('이 화면에서는 Claude를 쓸 수 없습니다. claude.ai에서 열었는지 확인하세요.');
+  if (IMP.withImages && !assets) return toast('자료 저장소에 그림을 올릴 권한이 없습니다. 편집 권한으로 열어 주세요.');
+  // 강좌
+  let sc;
+  if (IMP.courseSel && IMP.courseSel !== '__new') { const c = S.courses.get(IMP.courseSel); if (!c) return toast('강좌를 다시 골라 주세요.'); sc = { id: c.id, title: c.title, subtitle: c.subtitle || '' }; }
+  else { const t = IMP.newTitle.trim(); if (!t) return toast('새 강좌 제목을 적어 주세요.'); sc = { id: uniqueCourseId(slugify(t)), title: t, subtitle: IMP.newSub.trim() }; }
+  const plans = []; for (const f of files) { const parts = f.scanned ? [{ from: 1, to: f.pages, text: '', idx: 0 }] : splitParts(f).map((p, i) => ({ ...p, idx: i })); parts.forEach((part) => plans.push({ f, part, nParts: parts.length })); }
+  const start = nextOrderFor(sc.id);
+  const batch = plans.map(({ f, part, nParts }) => (f.docTitle || f.file.name.replace(/\.pdf$/i, '')) + (nParts > 1 ? ` (${part.from}~${part.to}쪽)` : ''));
+  if (!await confirmBox('PDF로 강의 만들기', `강의 ${plans.length}편을 만들어 ‘${sc.title}’ ${start}강부터 차례로 제안합니다. Claude가 한 편을 쓰는 데 1~3분쯤 걸리고, 사용자의 Claude 사용량이 쓰입니다.`, `${plans.length}편 만들기`)) return;
+  let lim = null; try { lim = await sample.limits(); } catch {}
+  const canSee = !!lim?.images && IMP.showImages;
+  IMP.busy = true; IMP.ctl = new AbortController(); IMP.log = []; IMP.done = []; impRender();
+  for (const [i, { f, part, nParts }] of plans.entries()) {
+    if (IMP.ctl.signal.aborted) break;
+    const order = start + i; const label = batch[i];
+    const keys = IMP.withImages ? f.images.filter((im) => im.keep && (nParts === 1 || (im.page >= part.from && im.page <= part.to))).map((im) => im.key) : [];
+    let images, sentKeys = [];
+    if (f.scanned && lim?.images) images = f.pageShots.slice(0, lim.images.maxCount);
+    else if (canSee && keys.length) {
+      const ims = f.images.filter((im) => keys.includes(im.key)).slice(0, lim.images.maxCount);
+      images = await Promise.all(ims.map(async (im) => { const bmp = await createImageBitmap(im.blob); const c = document.createElement('canvas');
+        const k = Math.min(1, 512 / Math.max(bmp.width, bmp.height)); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return (await canvasToJpeg(c, 512, 0.7)).blob; }));
+      sentKeys = ims.map((im) => im.key);
+    }
+    if (f.scanned && !lim?.images) { impLog(`${label}: 글자를 뽑을 수 없는 스캔본인데, 이 화면에서는 Claude에게 이미지를 보낼 수 없어 건너뜁니다.`, 'warn'); continue; }
+    impLog(`${order}강 쓰는 중: ${label}`);
+    IMP.preview = 'Claude가 원고를 생각하고 있습니다…'; impRender();
+    let out;
+    try {
+      out = await sample.json(lecturePrompt({ f, part: { ...part }, nParts, courseTitle: sc.title, order, batch, imgKeys: keys, sentKeys: f.scanned ? [] : sentKeys }),
+        { modelTier: 'complex', signal: IMP.ctl.signal, images, cache: false,
+          onText: ({ text }) => { IMP.preview = text.slice(-600); const el = document.getElementById('imp-preview'); if (el) el.textContent = IMP.preview; else impRender(); } });
+    } catch (e) {
+      const why = { cancelled: '중지했습니다.', not_granted: 'Claude 사용을 허락하지 않아 만들 수 없습니다.', rate_limited: 'Claude 사용량 한도에 걸렸습니다. 잠시 뒤 다시 시도하세요.',
+        prompt_too_large: '원문이 너무 깁니다.', invalid_json: '원고 형식이 깨졌습니다. 다시 시도해 주세요.', refused: 'Claude가 이 자료로 원고 쓰기를 거절했습니다.',
+        image_rejected: '그림을 보낼 수 없었습니다. 그림 보여 주기를 끄고 다시 시도하세요.', images_unavailable: '그림을 보낼 수 없는 화면입니다. 그림 보여 주기를 끄고 다시 시도하세요.' }[e?.code] || '원고를 받지 못했습니다. 다시 시도해 주세요.';
+      impLog(`${order}강 실패: ${why}`, 'error'); console.error(e);
+      if (['cancelled', 'not_granted', 'rate_limited', 'sampling_disabled', 'session_expired'].includes(e?.code)) break; else continue;
+    }
+    if (!out || typeof out.markdown !== 'string' || !out.markdown.trim()) { impLog(`${order}강 실패: 본문이 비어 있습니다.`, 'error'); continue; }
+    // 쓰인 그림만 저장소에 올린다
+    const used = IMP.withImages ? usedImageKeys(out.markdown) : new Set();
+    let upFail = 0;
+    for (const im of f.images) {
+      if (!used.has(im.key) || im.assetId || !im.keep) continue;
+      try { const r = await assets.upload(im.blob, { filename: `${f.file.name.replace(/\.pdf$/i, '')}-${im.key}.jpg` }); im.assetId = r.id; }
+      catch (e) { upFail++; console.error(e); }
+    }
+    if (upFail) impLog(`${order}강: 그림 ${upFail}장을 올리지 못해 뺐습니다.`, 'warn');
+    const body = placeFigures(out.markdown, f);
+    const lid = `pdf-${Date.now().toString(36)}-${(++impSeq).toString(36)}`;
+    const meta = { status: 'inbox', courseId: null, title: String(out.title || label).slice(0, 200), subtitle: String(out.subtitle || ''), summary: String(out.summary || ''),
+      period: String(out.period || ''), estimatedMinutes: Math.min(120, Math.max(10, Math.round(body.length / 400) * 5)),
+      objectives: Array.isArray(out.objectives) ? out.objectives.map(String).slice(0, 6) : [], suggestedCourse: sc, suggestedOrder: order,
+      references: [{ author: f.author || '', year: '', title: (f.docTitle || f.file.name) + (nParts > 1 ? ` (${part.from}~${part.to}쪽)` : ''), publisher: '사용자가 올린 PDF' }],
+      source: { kind: 'pdf', file: f.file.name, pages: f.pages, from: part.from, to: part.to }, createdAt: now() };
+    try { meta.stats = validateLecture(meta, body).stats; } catch {}
+    const ok = await write(async () => { await S.db.doc('bodies/' + lid).set({ body }); await S.db.doc('lectures/' + lid).set(meta); });
+    if (ok) { IMP.done.push(lid); impLog(`${order}강 ‘${meta.title}’을(를) 검토함에 넣었습니다.`, 'ok'); }
+    else { impLog(`${order}강을 저장하지 못했습니다.`, 'error'); break; }
+  }
+  IMP.busy = false; IMP.ctl = null; IMP.preview = '';
+  if (IMP.done.length) { toast(`강의 ${IMP.done.length}편을 검토함에 넣었습니다.`); IMP.files = IMP.files.filter((f) => f.status !== 'ready'); }
+  impRender();
+}
+function addPdfFiles(list) {
+  const fresh = [...list].filter((x) => /\.pdf$/i.test(x.name) || x.type === 'application/pdf');
+  if (!fresh.length) return toast('PDF 파일만 고를 수 있습니다.');
+  for (const file of fresh) {
+    const f = { id: 'f' + (++impSeq), file, status: 'reading', step: '여는 중', images: [] };
+    IMP.files.push(f);
+    extractPdf(f).catch((e) => { f.status = 'error'; f.error = e.message || String(e); console.error(e); }).finally(impRender);
+  }
+  impRender();
+}
+function viewImport() {
+  if (!S.canEdit) { $app.innerHTML = emptyState('편집 권한이 필요합니다', '강의를 만들려면 이 앱을 편집할 수 있는 계정으로 열어 주세요.', '<p><a class="btn" href="#inbox">검토함으로</a></p>'); return; }
+  const courses = sortedCourses(); if (!IMP.courseSel) IMP.courseSel = courses[0]?.id || '__new';
+  const ready = IMP.files.filter((f) => f.status === 'ready'); const reading = IMP.files.some((f) => f.status === 'reading');
+  const cid = IMP.courseSel !== '__new' ? IMP.courseSel : null; const startNo = cid ? nextOrderFor(cid) : 1;
+  const fileRow = (f, i) => `<li class="imp-file"><span class="imp-no">${i + 1}</span><div class="imp-meta"><b>${esc(f.docTitle || f.file.name)}</b>
+      <small>${esc(f.file.name)} · ${f.status === 'ready' ? `${f.pages}쪽 · 글 ${Number(f.chars).toLocaleString()}자 · 그림 ${f.images.length}장${f.scanned ? ' · 스캔본(쪽 사진을 Claude가 읽음)' : ''}${!f.scanned && f.chars > PDF_PART_CHARS ? ' · 길어서 여러 편으로 나눔' : ''}`
+        : f.status === 'error' ? `<span class="imp-err">읽지 못했습니다: ${esc(f.error)}</span>` : esc(f.step || '읽는 중')}</small></div>
+      <div class="imp-ctl"><button class="btn small" data-up="${f.id}" ${i === 0 || IMP.busy ? 'disabled' : ''} aria-label="위로">↑</button><button class="btn small" data-down="${f.id}" ${i === IMP.files.length - 1 || IMP.busy ? 'disabled' : ''} aria-label="아래로">↓</button><button class="btn small" data-del="${f.id}" ${IMP.busy ? 'disabled' : ''} aria-label="빼기">✕</button></div></li>`;
+  const thumbs = (f) => f.images.length ? `<div class="imp-thumbs-head">${esc(f.docTitle || f.file.name)}</div><div class="imp-thumbs">${f.images.map((im) => `<label class="imp-thumb ${im.keep ? '' : 'off'}"><input type="checkbox" data-img="${f.id}:${im.key}" ${im.keep ? 'checked' : ''} ${IMP.busy ? 'disabled' : ''}><img src="${im.url}" alt="${esc(im.key)}"><span>${im.key} · ${im.page}쪽</span></label>`).join('')}</div>` : '';
+  $app.innerHTML = `<div class="page-head"><div><h1>PDF 가져오기</h1><p>글과 그림이 있는 PDF를 강의로 바꿔 검토함에 넣습니다. PDF 한 개가 강의 한 편이 되고, 아주 긴 PDF는 쪽 단위로 나뉘어 여러 편이 됩니다.</p></div><a class="btn" href="#inbox">검토함으로</a></div>
+    <div class="imp-grid"><div class="stack">
+      <section class="card imp-card"><h2>1. PDF 고르기</h2>
+        <label class="imp-drop" id="imp-drop"><input type="file" id="imp-input" accept="application/pdf,.pdf" multiple ${IMP.busy ? 'disabled' : ''}><b>PDF를 끌어다 놓거나 눌러서 고르세요</b><span>여러 개를 고르면 목록 순서대로 1강, 2강…이 됩니다. 파일은 이 브라우저 안에서만 읽습니다.</span></label>
+        ${IMP.files.length ? `<ol class="imp-files">${IMP.files.map(fileRow).join('')}</ol>` : ''}</section>
+      ${ready.some((f) => f.images.length) ? `<section class="card imp-card"><h2>3. 넣을 그림 고르기</h2><p class="imp-help">PDF에서 찾은 그림입니다. 강의에 쓰지 않을 그림은 체크를 끄세요. 켜 둔 그림 가운데 Claude가 본문에 쓴 것만 저장소에 올라갑니다.</p>${ready.map(thumbs).join('')}</section>` : ''}
+    </div><div class="stack">
+      <section class="card imp-card"><h2>2. 강좌와 설정</h2>
+        <div class="field"><label for="imp-course">넣을 강좌</label><select id="imp-course" ${IMP.busy ? 'disabled' : ''}>${courses.map((c) => `<option value="${esc(c.id)}" ${IMP.courseSel === c.id ? 'selected' : ''}>${esc(c.title)}</option>`).join('')}<option value="__new" ${IMP.courseSel === '__new' ? 'selected' : ''}>＋ 새 강좌 만들기</option></select></div>
+        ${IMP.courseSel === '__new' ? `<div class="field"><label for="imp-new">새 강좌 제목</label><input id="imp-new" value="${esc(IMP.newTitle)}" placeholder="예: 게임의 역사" ${IMP.busy ? 'disabled' : ''}></div><div class="field"><label for="imp-newsub">부제 (선택)</label><input id="imp-newsub" value="${esc(IMP.newSub)}" ${IMP.busy ? 'disabled' : ''}></div>` : ''}
+        <p class="pos-note">${startNo}강부터 차례로 제안합니다. 검토함에서 읽어 보고 승인하면 강좌에 들어갑니다.</p>
+        <label class="imp-opt"><input type="checkbox" id="imp-img" ${IMP.withImages ? 'checked' : ''} ${IMP.busy ? 'disabled' : ''}> PDF 속 그림을 강의에 넣기</label>
+        <label class="imp-opt"><input type="checkbox" id="imp-see" ${IMP.showImages ? 'checked' : ''} ${IMP.busy || !IMP.withImages ? 'disabled' : ''}> 그림을 Claude에게 보여 주고 설명 쓰게 하기</label>
+        <div class="callout warn"><div class="callout-title">PDF 속 그림의 저작권</div>PDF에 실린 그림은 출처와 이용 허락을 이 앱이 확인할 수 없습니다. 그래서 ‘${esc(PDF_LICENSE)}’라고 표시합니다. 이 앱을 다른 사람과 공유하면 그 사람도 그림을 볼 수 있습니다.</div>
+        <div class="imp-actions">${IMP.busy ? `<button class="btn danger" type="button" id="imp-stop">중지</button>` : `<button class="btn primary" type="button" id="imp-go" ${ready.length && !reading ? '' : 'disabled'}>강의 만들기${ready.length ? ` (${ready.length}개 PDF)` : ''}</button>`}</div>
+      </section>
+      ${IMP.busy || IMP.log.length ? `<section class="card imp-card"><h2>진행 상황</h2><ul class="imp-log">${IMP.log.map((x) => `<li class="${x.level}">${esc(x.msg)}</li>`).join('')}</ul>
+        ${IMP.busy ? `<pre class="imp-preview" id="imp-preview">${esc(IMP.preview)}</pre>` : ''}
+        ${!IMP.busy && IMP.done.length ? `<p><a class="btn primary" href="#inbox">검토함에서 보기 (${IMP.done.length}편)</a></p>` : ''}</section>` : ''}
+    </div></div>`;
+  const input = document.getElementById('imp-input');
+  input?.addEventListener('change', () => { addPdfFiles(input.files); });
+  const drop = document.getElementById('imp-drop');
+  drop?.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+  drop?.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop?.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); if (!IMP.busy) addPdfFiles(e.dataTransfer.files); });
+  const move = (id, d) => { const i = IMP.files.findIndex((f) => f.id === id), j = i + d; if (i < 0 || j < 0 || j >= IMP.files.length) return; [IMP.files[i], IMP.files[j]] = [IMP.files[j], IMP.files[i]]; impRender(); };
+  $app.querySelectorAll('[data-up]').forEach((b) => b.addEventListener('click', () => move(b.dataset.up, -1)));
+  $app.querySelectorAll('[data-down]').forEach((b) => b.addEventListener('click', () => move(b.dataset.down, 1)));
+  $app.querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => { const f = IMP.files.find((x) => x.id === b.dataset.del); if (f) { f.cancelled = true; f.images.forEach((im) => URL.revokeObjectURL(im.url)); } IMP.files = IMP.files.filter((x) => x !== f); impRender(); }));
+  $app.querySelectorAll('[data-img]').forEach((c) => c.addEventListener('change', () => { const [fid, key] = c.dataset.img.split(':'); const im = IMP.files.find((f) => f.id === fid)?.images.find((x) => x.key === key); if (im) im.keep = c.checked; c.closest('.imp-thumb').classList.toggle('off', !c.checked); }));
+  document.getElementById('imp-course')?.addEventListener('change', (e) => { IMP.courseSel = e.target.value; impRender(); });
+  document.getElementById('imp-new')?.addEventListener('input', (e) => { IMP.newTitle = e.target.value; });
+  document.getElementById('imp-newsub')?.addEventListener('input', (e) => { IMP.newSub = e.target.value; });
+  document.getElementById('imp-img')?.addEventListener('change', (e) => { IMP.withImages = e.target.checked; impRender(); });
+  document.getElementById('imp-see')?.addEventListener('change', (e) => { IMP.showImages = e.target.checked; });
+  document.getElementById('imp-go')?.addEventListener('click', runImport);
+  document.getElementById('imp-stop')?.addEventListener('click', () => { IMP.ctl?.abort(); });
+}
+
 const GUIDE = String.raw`강의 한 편은 **정보(제목·요약·참고문헌 등)** 와 **본문(마크다운)** 으로 이루어지며, 생성되면 먼저 검토함에 들어옵니다.
 
 ## 흐름
@@ -1144,6 +1518,22 @@ flowchart LR
 | 반려 | 반려함 | 사유 확인, 복원, 완전 삭제 |
 
 표: 강의의 세 가지 상태
+
+## PDF 가져오기
+
+검토함의 **PDF 가져오기**에서 글과 그림이 있는 PDF를 올리면, 브라우저가 글과 그림을 뽑고 Claude가 이 규격에 맞는 강의 원고로 다시 써서 검토함에 넣습니다. PDF 한 개가 강의 한 편이 되고, 아주 긴 PDF는 쪽 단위로 나뉘어 여러 편이 됩니다. 글자를 뽑을 수 없는 스캔본은 쪽 사진을 Claude가 직접 읽습니다(앞 20쪽까지).
+
+| 단계 | 하는 일 |
+|---|---|
+| 1. PDF 고르기 | 여러 개를 고르면 목록 순서대로 1강, 2강…이 됨 |
+| 2. 강좌 고르기 | 기존 강좌의 다음 번호부터, 또는 새 강좌 1강부터 제안 |
+| 3. 그림 고르기 | 쓰지 않을 그림의 체크를 끔. Claude가 본문에 쓴 그림만 저장소에 올라감 |
+| 4. 검토 | 검토함에서 읽어 보고 승인 또는 반려 |
+
+표: PDF 가져오기 순서
+
+> [!주의] PDF 속 그림
+> PDF에 실린 그림은 출처와 이용 허락을 확인할 수 없어 license에 '사용자가 올린 PDF에 실린 그림 (저작권 확인 필요)'이라고 표시됩니다. 앱을 공유하기 전에 확인하세요.
 
 ## 시각자료 원칙
 
@@ -1205,7 +1595,7 @@ async function route(force = false) {
   if (!force && h === currentRoute && /^(l|review|r)-/.test(h)) return; // 읽는 중인 강의는 실시간 갱신으로 다시 그리지 않음
   currentRoute = h;
   cleanup?.(); cleanup = null;
-  const nav = h === '' || /^(c|l)-/.test(h) ? 'library' : h === 'inbox' || /^review-/.test(h) ? 'inbox' : h === 'rejected' || /^r-/.test(h) ? 'rejected' : h === 'guide' ? 'guide' : '';
+  const nav = h === '' || /^(c|l)-/.test(h) ? 'library' : h === 'inbox' || h === 'import' || /^review-/.test(h) ? 'inbox' : h === 'rejected' || /^r-/.test(h) ? 'rejected' : h === 'guide' ? 'guide' : '';
   document.querySelectorAll('[data-nav]').forEach((a) => a.classList.toggle('active', a.dataset.nav === nav));
   document.title = '강의 서재';
   if (h === 'guide') { window.scrollTo(0, 0); return viewGuide(); }
@@ -1220,6 +1610,7 @@ async function route(force = false) {
     if (h === '') viewLibrary();
     else if (h === 'inbox') viewInbox();
     else if (h === 'rejected') viewRejected();
+    else if (h === 'import') viewImport();
     else if ((m = h.match(/^c-(.+)$/))) viewCourse(m[1]);
     else if ((m = h.match(/^l-(.+)$/))) await viewLecture(m[1]);
     else if ((m = h.match(/^review-(.+)$/))) await viewDraft(m[1], false);
@@ -1236,7 +1627,7 @@ function onData() {
   clearTimeout(rerenderTimer);
   rerenderTimer = setTimeout(() => {
     const h = location.hash.replace(/^#/, '');
-    if (!/^(l|review|r|s)-/.test(h) || currentRoute === null) route(true);
+    if ((!/^(l|review|r|s)-/.test(h) && h !== 'import') || currentRoute === null) route(true);
   }, 60);
 }
 
