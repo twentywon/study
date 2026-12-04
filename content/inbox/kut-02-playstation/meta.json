@@ -1,0 +1,40 @@
+{
+  "title": "플레이스테이션, 게임의 역사를 다시 쓰다",
+  "subtitle": "괴짜들의 팀, 버추어 파이터와 서드 파티, CD-ROM과 낮은 로열티, 299달러의 가격 전쟁, 세가 새턴과 닌텐도 64를 꺾기까지 (1993–1999)",
+  "summary": "소니의 첫 게임기 플레이스테이션이 18개월 만에 완성되어 세가와 닌텐도를 꺾기까지를 다룹니다. 마루야마 시게오, 오카모토 신이치, 토쿠나가 테루히사 등 플레이스테이션 팀, 냉담하던 게임 회사들이 세가의 「버추어 파이터」와 소니의 3D 데모를 계기로 돌아선 과정과 남코의 참여, 단순함을 앞세운 하드웨어 설계, 음반 산업의 방식을 옮긴 CD-ROM 생산·유통과 낮은 로열티, 1995년 E3의 299달러 발표와 원가 절감을 바탕으로 한 가격 전쟁, 스퀘어의 「파이널 판타지」 이적과 세가 새턴의 몰락, 그리고 1억 대 판매와 쿠타라기의 SCE 사장 취임까지 살펴봅니다.",
+  "period": "1993–1999",
+  "estimatedMinutes": 45,
+  "objectives": [
+    "플레이스테이션 개발 팀과 서드 파티 확보 과정을 설명할 수 있다",
+    "닌텐도의 카트리지 체제와 소니의 CD-ROM 체제가 게임 회사에 주는 차이를 비교할 수 있다",
+    "단순한 설계가 가격 전쟁에서 어떤 힘이 되었는지 이해한다",
+    "플레이스테이션의 승리가 게임 산업에 남긴 변화를 정리할 수 있다"
+  ],
+  "suggestedCourse": {
+    "id": "game-history-mavericks",
+    "title": "게임역사를 뒤흔든 풍운아들",
+    "subtitle": "게임 산업을 바꾼 사람들의 이야기 (게임어바웃 연재를 바탕으로)"
+  },
+  "suggestedOrder": 2,
+  "createdAt": "2026-12-02T03:00:00Z",
+  "references": [
+    {
+      "author": "게임어바웃",
+      "year": 2017,
+      "title": "「쿠타라기 켄, 플레이스테이션으로 게임역사를 다시 쓰다」, 2017. 4. 21.",
+      "publisher": "네이버 블로그"
+    },
+    {
+      "author": "Steven L. Kent",
+      "year": 2001,
+      "title": "The Ultimate History of Video Games",
+      "publisher": "Three Rivers Press"
+    },
+    {
+      "author": "Blake J. Harris",
+      "year": 2014,
+      "title": "Console Wars: Sega, Nintendo, and the Battle That Defined a Generation",
+      "publisher": "HarperCollins"
+    }
+  ]
+}
