@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2b4a3b">
-<meta name="app-build" content="2026-12-04 16:38">
+<meta name="app-build" content="2026-12-04 16:49">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -110,8 +110,21 @@
     },
   };
   const user = { id: async () => 'local', canEdit: async () => true, name: async () => '나', isSignedIn: async () => true };
+  const apk = window.AndroidApp || null; // 안드로이드 앱(APK) 안에서 열렸으면 기기 쪽 저장 다리
+  async function apkSave(filename, blob) {
+    const ok = (r, what) => { if (!String(r).startsWith('ok')) throw err('unavailable', `${what}: ${String(r).replace(/^error:/, '')}`); };
+    ok(apk.saveStart(String(filename || 'file'), blob.type || 'application/octet-stream'), '저장 시작');
+    const CH = 3 * 1024 * 1024;
+    for (let off = 0; off < blob.size; off += CH) {
+      const u8 = new Uint8Array(await blob.slice(off, off + CH).arrayBuffer()); let s = '';
+      for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
+      ok(apk.saveChunk(btoa(s)), '저장 중');
+    }
+    ok(apk.saveEnd(), '저장 마무리'); return { saved: true };
+  }
   const downloads = {
     async save({ filename, data }) {
+      if (apk) return apkSave(filename, data instanceof Blob ? data : new Blob([data]));
       const blob = data instanceof Blob ? data : new Blob([data]); const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = String(filename || 'file').replace(/[\\/:*?"<>|]+/g, '_');
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 120000); return { saved: true };
@@ -128,6 +141,17 @@
     } catch (e) { console.warn('서비스 워커를 켜지 못했습니다', e); }
   })();
 
+  if (apk) {
+    document.documentElement.classList.add('in-apk');
+    const st = document.createElement('style'); st.textContent = '.in-apk label:has(#ib-dir){display:none!important}'; document.head.append(st);
+    // 그림·PDF 주소를 새 탭으로 여는 링크는 앱 안에서 열 수 없으므로 다운로드 폴더에 저장한다
+    document.addEventListener('click', async (e) => {
+      const a = e.target.closest?.('a[href*="_blob/"]'); if (!a) return; e.preventDefault(); e.stopPropagation();
+      try { const b = await (await fetch(a.href)).blob(); const base = (document.title.split(' · ')[0] || '파일').replace(/[\\/:*?"<>|]+/g, '_').trim();
+        await apkSave(base + (b.type === 'application/pdf' ? '.pdf' : b.type.startsWith('image/') ? '.' + b.type.slice(6).replace('jpeg', 'jpg') : ''), b); }
+      catch (x) { console.error(x); alert('저장하지 못했습니다. ' + (x.message || x)); }
+    }, true);
+  }
   const caps = { db, assets, user, downloads };
   window.__localApp = { putAsset, async putDocs(list) { await ready; const t = idb.transaction('docs', 'readwrite'); const st = t.objectStore('docs'); for (const [p, d] of list) st.put({ path: p, data: d }); await txDone(t); for (const [p, d] of list) { docs.set(p, d); touch(collOf(p)); } }, ready };
   window.claude = Object.freeze({ use: async (name) => { await Promise.all([ready, swReady]); return caps[name] || null; } });
@@ -2412,7 +2436,7 @@ async function viewPdf(id, startPage) {
         <label class="pdf-pageno"><input id="pv-page" type="number" min="1" value="1" inputmode="numeric" aria-label="쪽 번호"><span>/ <span id="pv-total">${Number(p.pages) || '?'}</span></span></label>
         <button class="btn small" id="pv-next" type="button" aria-label="다음 쪽">›</button></div>
       <div class="pdf-zoom" ${PR.mode === 'text' ? 'hidden' : ''}><button class="btn small" id="pv-zout" type="button" aria-label="축소">−</button><button class="btn small" id="pv-zfit" type="button">${Math.round(PR.zoom * 100)}%</button><button class="btn small" id="pv-zin" type="button" aria-label="확대">＋</button></div>
-      <a class="btn small pdf-open" href="${pdfUrl(p)}" target="_blank" rel="noopener">새 탭에서 열기</a>
+      <a class="btn small pdf-open" href="${pdfUrl(p)}" target="_blank" rel="noopener">${window.AndroidApp ? '다운로드 폴더에 저장' : '새 탭에서 열기'}</a>
     </div>
     <div class="pdf-pages ${PR.mode === 'text' ? 'text' : ''}" id="pv-pages"><p class="muted">PDF를 여는 중…</p></div>${sibNav('bottom')}</div>`;
   document.getElementById('pv-mk')?.addEventListener('click', async (e) => {
@@ -2436,7 +2460,7 @@ async function viewPdf(id, startPage) {
     doc = await lib.getDocument({ data: new Uint8Array(await res.arrayBuffer()), isEvalSupported: false }).promise;
   } catch (e) {
     console.error(e); if (currentRoute !== routeKey) return;
-    $pages.innerHTML = emptyState('PDF를 열지 못했습니다', esc(e.message || String(e)), `<p><a class="btn" href="${pdfUrl(p)}" target="_blank" rel="noopener">새 탭에서 열기</a></p>`); return;
+    $pages.innerHTML = emptyState('PDF를 열지 못했습니다', esc(e.message || String(e)), `<p><a class="btn" href="${pdfUrl(p)}" target="_blank" rel="noopener">${window.AndroidApp ? '다운로드 폴더에 저장' : '새 탭에서 열기'}</a></p>`); return;
   }
   if (currentRoute !== routeKey) { doc.destroy(); return; }
   const N = doc.numPages; document.getElementById('pv-total').textContent = N; $page.max = N;

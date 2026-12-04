@@ -2274,7 +2274,7 @@ async function viewPdf(id, startPage) {
         <label class="pdf-pageno"><input id="pv-page" type="number" min="1" value="1" inputmode="numeric" aria-label="쪽 번호"><span>/ <span id="pv-total">${Number(p.pages) || '?'}</span></span></label>
         <button class="btn small" id="pv-next" type="button" aria-label="다음 쪽">›</button></div>
       <div class="pdf-zoom" ${PR.mode === 'text' ? 'hidden' : ''}><button class="btn small" id="pv-zout" type="button" aria-label="축소">−</button><button class="btn small" id="pv-zfit" type="button">${Math.round(PR.zoom * 100)}%</button><button class="btn small" id="pv-zin" type="button" aria-label="확대">＋</button></div>
-      <a class="btn small pdf-open" href="${pdfUrl(p)}" target="_blank" rel="noopener">새 탭에서 열기</a>
+      <a class="btn small pdf-open" href="${pdfUrl(p)}" target="_blank" rel="noopener">${window.AndroidApp ? '다운로드 폴더에 저장' : '새 탭에서 열기'}</a>
     </div>
     <div class="pdf-pages ${PR.mode === 'text' ? 'text' : ''}" id="pv-pages"><p class="muted">PDF를 여는 중…</p></div>${sibNav('bottom')}</div>`;
   document.getElementById('pv-mk')?.addEventListener('click', async (e) => {
@@ -2298,7 +2298,7 @@ async function viewPdf(id, startPage) {
     doc = await lib.getDocument({ data: new Uint8Array(await res.arrayBuffer()), isEvalSupported: false }).promise;
   } catch (e) {
     console.error(e); if (currentRoute !== routeKey) return;
-    $pages.innerHTML = emptyState('PDF를 열지 못했습니다', esc(e.message || String(e)), `<p><a class="btn" href="${pdfUrl(p)}" target="_blank" rel="noopener">새 탭에서 열기</a></p>`); return;
+    $pages.innerHTML = emptyState('PDF를 열지 못했습니다', esc(e.message || String(e)), `<p><a class="btn" href="${pdfUrl(p)}" target="_blank" rel="noopener">${window.AndroidApp ? '다운로드 폴더에 저장' : '새 탭에서 열기'}</a></p>`); return;
   }
   if (currentRoute !== routeKey) { doc.destroy(); return; }
   const N = doc.numPages; document.getElementById('pv-total').textContent = N; $page.max = N;

@@ -98,8 +98,21 @@
     },
   };
   const user = { id: async () => 'local', canEdit: async () => true, name: async () => '나', isSignedIn: async () => true };
+  const apk = window.AndroidApp || null; // 안드로이드 앱(APK) 안에서 열렸으면 기기 쪽 저장 다리
+  async function apkSave(filename, blob) {
+    const ok = (r, what) => { if (!String(r).startsWith('ok')) throw err('unavailable', `${what}: ${String(r).replace(/^error:/, '')}`); };
+    ok(apk.saveStart(String(filename || 'file'), blob.type || 'application/octet-stream'), '저장 시작');
+    const CH = 3 * 1024 * 1024;
+    for (let off = 0; off < blob.size; off += CH) {
+      const u8 = new Uint8Array(await blob.slice(off, off + CH).arrayBuffer()); let s = '';
+      for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768));
+      ok(apk.saveChunk(btoa(s)), '저장 중');
+    }
+    ok(apk.saveEnd(), '저장 마무리'); return { saved: true };
+  }
   const downloads = {
     async save({ filename, data }) {
+      if (apk) return apkSave(filename, data instanceof Blob ? data : new Blob([data]));
       const blob = data instanceof Blob ? data : new Blob([data]); const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = String(filename || 'file').replace(/[\\/:*?"<>|]+/g, '_');
       document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 120000); return { saved: true };
@@ -116,6 +129,17 @@
     } catch (e) { console.warn('서비스 워커를 켜지 못했습니다', e); }
   })();
 
+  if (apk) {
+    document.documentElement.classList.add('in-apk');
+    const st = document.createElement('style'); st.textContent = '.in-apk label:has(#ib-dir){display:none!important}'; document.head.append(st);
+    // 그림·PDF 주소를 새 탭으로 여는 링크는 앱 안에서 열 수 없으므로 다운로드 폴더에 저장한다
+    document.addEventListener('click', async (e) => {
+      const a = e.target.closest?.('a[href*="_blob/"]'); if (!a) return; e.preventDefault(); e.stopPropagation();
+      try { const b = await (await fetch(a.href)).blob(); const base = (document.title.split(' · ')[0] || '파일').replace(/[\\/:*?"<>|]+/g, '_').trim();
+        await apkSave(base + (b.type === 'application/pdf' ? '.pdf' : b.type.startsWith('image/') ? '.' + b.type.slice(6).replace('jpeg', 'jpg') : ''), b); }
+      catch (x) { console.error(x); alert('저장하지 못했습니다. ' + (x.message || x)); }
+    }, true);
+  }
   const caps = { db, assets, user, downloads };
   window.__localApp = { putAsset, async putDocs(list) { await ready; const t = idb.transaction('docs', 'readwrite'); const st = t.objectStore('docs'); for (const [p, d] of list) st.put({ path: p, data: d }); await txDone(t); for (const [p, d] of list) { docs.set(p, d); touch(collOf(p)); } }, ready };
   window.claude = Object.freeze({ use: async (name) => { await Promise.all([ready, swReady]); return caps[name] || null; } });
