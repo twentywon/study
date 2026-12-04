@@ -209,7 +209,12 @@ main { max-width: 1180px; margin: 0 auto; padding-block: 32px 96px;
 .pdf-row-title { font-weight: 700; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; } .pdf-row-title:hover { text-decoration: underline; }
 .pdf-row .course-meta { margin-top: 4px; }
 .pdf-row-act { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
-.course-pdf-h { font-size: 22px; margin: 36px 0 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.course-pdfs { margin-top: 32px; }
+.pdf-sec-head .row-actions .seg { margin: 0; } .pdf-sec-head .row-actions .seg button { padding: 4px 12px; font-size: 14px; }
+.adopt-list { display: grid; gap: 6px; max-height: 50vh; overflow: auto; margin: 10px 0; }
+.adopt-list label { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.adopt-list label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.adopt-list span { display: grid; gap: 2px; } .adopt-list small { color: var(--ink-3); }
 @media (max-width: 640px) {
   .pdf-row { grid-template-columns: 24px 44px minmax(0, 1fr); gap: 10px; padding: 8px 10px; }
   .pdf-row .pdf-thumb { width: 44px; } .pdf-ord { font-size: 18px; }
@@ -712,10 +717,10 @@ document.getElementById('theme-toggle').addEventListener('click', () => {
 
 /* ================= 화면: 강좌 목록 ================= */
 function viewLibrary() {
-  const courses = sortedCourses().filter((c) => !c.pdfShelf || courseLectures(c).length); // PDF 서재에서 만든 강좌는 강의가 생기면 여기에도 보인다
+  const courses = sortedCourses();
   const pub = byStatus('published').length, inbox = byStatus('inbox').length, rej = byStatus('rejected').length;
   $app.innerHTML = `
-    <div class="page-head"><div><h1>강좌</h1><p>승인된 강의가 강좌별로 1강부터 차례대로 쌓입니다.</p></div>
+    <div class="page-head"><div><h1>강좌</h1><p>승인된 강의와 PDF가 강좌별로 차례대로 쌓입니다. PDF는 강좌를 열어 넣습니다.</p></div>
       ${S.canEdit ? '<button class="btn primary" id="new-course" type="button">＋ 새 강좌</button>' : ''}</div>
     <div class="stats-row">
       <div class="stat"><b>${courses.length}</b><span>강좌</span></div>
@@ -753,7 +758,7 @@ function viewCourse(cid) {
       <div>${coverHTML(c)}${c.cover?.credit ? `<div class="cover-credit">표지: ${esc(c.cover.credit)}</div>` : ''}</div>
       <div><h1>${esc(c.title)}</h1>${c.subtitle ? `<p class="sub">${esc(c.subtitle)}</p>` : ''}
         <p class="lead">${esc(c.description)}</p>
-        <p class="muted">강의 ${ls.length}개${mins ? ` · 약 ${minutes(mins)}` : ''} · 갱신 ${fmtDate(c.updatedAt)}</p>
+        <p class="muted">강의 ${ls.length}개${mins ? ` · 약 ${minutes(mins)}` : ''}${pdfsIn(cid).length ? ` · PDF ${pdfsIn(cid).length}개` : ''} · 갱신 ${fmtDate(c.updatedAt)}</p>
         ${rt ? `<a class="card resume-card" href="#l-${rt.lecture.id}" data-resume="${esc(rt.lecture.id)}" data-section="${esc(rt.section || '')}" data-block="${rt.block ?? ''}" data-offset="${rt.offset || 0}">
           <span class="resume-label">▶ 이어보기</span>
           <b>${rt.idx + 1}강 ${esc(rt.lecture.title)}</b>
@@ -773,11 +778,8 @@ function viewCourse(cid) {
           <button class="btn small" type="button" data-move="${i}" data-dir="1" ${i === ls.length - 1 ? 'disabled' : ''} aria-label="${i + 1}강을 아래로">↓</button>
           <button class="btn small danger" type="button" data-unpublish="${l.id}">빼기</button></div>` : ''}
       </li>`).join('')}</ol>`
-    : emptyState('아직 강의가 없습니다', '검토함에서 강의를 승인해 이 강좌에 넣으세요.', '<p><a class="btn" href="#inbox">검토함 보기</a></p>')}
-    ${(() => { const ps = pdfsIn(cid); return ps.length ? `<h2 class="course-pdf-h">원본 PDF <a class="btn small" href="#pdfs">PDF 서재에서 보기</a></h2>
-      <ol class="pdf-list">${ps.map((p, i) => { const pos = pdfPos(p.id); return `<li class="pdf-row"><span class="pdf-ord">${i + 1}</span><a class="pdf-thumb" href="#pdf-${esc(p.id)}" tabindex="-1">${p.thumbId ? `<img src="/_blob/${esc(p.thumbId)}" alt="" loading="lazy">` : '<span>PDF</span>'}</a>
-        <div class="pdf-row-main"><a class="pdf-row-title" href="#pdf-${esc(p.id)}">${esc(p.title)}</a><div class="course-meta"><span>${Number(p.pages) || '?'}쪽</span>${pos?.page > 1 ? `<span class="pdf-pos">${pos.page}쪽까지 읽음</span>` : ''}</div></div>
-        <div class="pdf-row-act"><a class="btn small primary" href="#pdf-${esc(p.id)}">${pos?.page > 1 ? '이어 읽기' : '읽기'}</a></div></li>`; }).join('')}</ol>` : ''; })()}`;
+    : pdfsIn(cid).length ? `<p class="pdf-empty">아직 강의가 없습니다.${S.canEdit ? ' 검토함에서 강의를 승인하면 여기에 쌓입니다.' : ''}</p>` : emptyState('아직 강의가 없습니다', '검토함에서 강의를 승인해 넣거나, 아래에서 PDF를 넣으세요.', '<p><a class="btn" href="#inbox">검토함 보기</a></p>')}
+    ${coursePdfSectionHTML(c)}`;
 
   $app.querySelector('[data-resume]')?.addEventListener('click', (e) => { const d = e.currentTarget.dataset;
     S.resume = { lid: d.resume, section: d.section || null, block: d.block === '' ? null : Number(d.block), offset: Number(d.offset) || 0 }; });
@@ -805,6 +807,8 @@ function viewCourse(cid) {
     });
   });
   document.getElementById('del-course')?.addEventListener('click', () => deleteCourse(c));
+  bindPdfList($app, () => viewCourse(cid));
+  document.getElementById('pdf-adopt')?.addEventListener('click', () => pdfAdopt(c));
 }
 // 강좌 삭제: 강의는 검토함으로 되돌리거나(되살릴 수 있음) 함께 지운다(되돌릴 수 없음)
 function deleteCourse(c, back = '') {
@@ -1610,7 +1614,7 @@ function viewImport() {
 const PDF_MAX_BYTES = 20 * 1024 * 1024; // 자료 저장소의 파일 한 개 상한
 const PL = { uploads: [] }; // 서재 화면의 올리는 중 목록
 let plSeq = 0;
-const plRender = () => { if (currentRoute === 'pdfs') viewPdfs(); };
+const plRender = () => { if (currentRoute === 'pdfs') viewPdfs(); else if (/^c-/.test(currentRoute || '')) viewCourse(currentRoute.slice(2)); };
 const pdfUrl = (p) => '/_blob/' + p.assetId;
 const fmtBytes = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1)}MB` : `${Math.max(1, Math.round(n / 1024))}KB`);
 function pdfPos(id) { try { return JSON.parse(localStorage.getItem('pdfpos:' + id) || 'null'); } catch { return null; } }
@@ -1692,8 +1696,8 @@ const pdfSort = (a, b) => (Number(a.order) || 1e9) - (Number(b.order) || 1e9) ||
 const pdfCourseOf = (p) => (p.courseId && S.courses.has(p.courseId) ? p.courseId : '');
 const pdfsIn = (cid) => [...S.pdfs.values()].filter((p) => pdfCourseOf(p) === cid).sort(pdfSort);
 const nextPdfOrder = (cid) => pdfsIn(cid).reduce((m, p) => Math.max(m, Number(p.order) || 0), 0) + 1;
-function pdfCourses() { // PDF 서재에 보이는 강좌: PDF가 있거나 서재에서 만든 강좌
-  return sortedCourses().filter((c) => c.pdfShelf || pdfsIn(c.id).length);
+function pdfCourses() { // PDF 서재에 보이는 강좌: PDF가 있는 강좌
+  return sortedCourses().filter((c) => pdfsIn(c.id).length);
 }
 async function addToShelf(list, courseId = '') {
   const fresh = [...list].filter((x) => /\.pdf$/i.test(x.name) || x.type === 'application/pdf');
@@ -1712,17 +1716,6 @@ async function movePdf(cid, i, dir) {
   [ps[i], ps[j]] = [ps[j], ps[i]];
   await write(async () => { for (const [k, p] of ps.entries()) if (Number(p.order) !== k + 1) { await S.db.doc('pdfs/' + p.id).update({ order: k + 1 }); p.order = k + 1; } });
 }
-function pdfCourseForm(c) {
-  const isNew = !c;
-  modal(`<h2>${isNew ? '새 강좌' : '강좌 정보 수정'}</h2><form>${courseFormHTML(c || {})}<div class="modal-actions"><button class="btn" type="button" data-close>취소</button><button class="btn primary">${isNew ? '만들기' : '저장'}</button></div></form>`, (d) => {
-    d.querySelector('form').addEventListener('submit', async (e) => {
-      e.preventDefault(); const f = readCourseForm(d); if (!f.title) return toast('강좌 제목을 입력하세요.');
-      if (!isNew) { if (await write(() => S.db.doc('courses/' + c.id).update({ ...f, updatedAt: now() }), '저장했습니다.')) d.close(); return; }
-      const id = uniqueCourseId(slugify(f.title));
-      if (await write(() => S.db.doc('courses/' + id).set({ ...f, order: [], pdfShelf: true, createdAt: now(), updatedAt: now() }), '강좌를 만들었습니다. 이제 이 강좌에 PDF를 넣으세요.')) d.close();
-    });
-  });
-}
 function pdfMoveCourse(p) {
   const cur = pdfCourseOf(p); const cs = sortedCourses();
   modal(`<h2>강좌 바꾸기</h2><form><p class="muted">‘${esc(p.title)}’을(를) 어느 강좌에 둘까요? 옮기면 그 강좌의 맨 뒤에 놓입니다.</p>
@@ -1736,8 +1729,8 @@ function pdfMoveCourse(p) {
     });
   });
 }
-function pdfItemHTML(p, i, n, cid, mode) {
-  const canUp = S.canEdit; const pos = pdfPos(p.id); const ls = pdfLectures(p.id); const href = `#pdf-${esc(p.id)}`;
+function pdfItemHTML(p, i, n, cid, mode, manage = false) {
+  const canUp = manage && S.canEdit; const pos = pdfPos(p.id); const ls = pdfLectures(p.id); const href = `#pdf-${esc(p.id)}`;
   const meta = `<span>${Number(p.pages) || '?'}쪽</span>${p.sizeBytes ? `<span>${fmtBytes(p.sizeBytes)}</span>` : ''}<span>${fmtDate(p.createdAt)}</span>`;
   const notes = `${pos?.page > 1 ? `<span class="pdf-pos">${pos.page}쪽까지 읽음</span>` : ''}${ls.length ? `<span class="pdf-pos">강의 ${ls.length}편</span>` : ''}`;
   const [up, down] = mode === 'grid' ? ['◀', '▶'] : ['↑', '↓'];
@@ -1751,42 +1744,30 @@ function pdfItemHTML(p, i, n, cid, mode) {
     <div class="course-body"><h3><a href="${href}">${esc(p.title)}</a></h3><div class="course-meta">${meta}</div>${notes ? `<p class="pdf-notes">${notes}</p>` : ''}
       <div class="row-actions">${moveBtns}<a class="btn small primary" href="${href}">${pos?.page > 1 ? '이어 읽기' : '읽기'}</a>${edit}</div></div></div>`;
 }
-function viewPdfs() {
-  document.title = 'PDF 서재 · 강의 서재';
-  const canUp = S.canEdit; const mode = localStorageGet('pdfview') === 'list' ? 'list' : 'grid';
-  const courses = pdfCourses(); const loose = pdfsIn('');
-  const sections = [...courses.map((c) => ({ c, id: c.id, title: c.title, sub: c.subtitle, items: pdfsIn(c.id) })),
-    ...(loose.length || !courses.length ? [{ c: null, id: '', title: courses.length ? '분류 없음' : '', sub: courses.length ? '아직 강좌에 넣지 않은 PDF입니다.' : '', items: loose }] : [])];
-  const total = S.pdfs.size;
-  const ups = (cid) => { const us = PL.uploads.filter((u) => (u.courseId || '') === cid); return us.length ? `<ul class="pl-ups">${us.map((u) => `<li class="${u.error ? 'err' : ''}"><b>${esc(u.name)}</b> <span>${esc(u.error || u.step + '…')}</span>${u.error ? ` <button class="btn small" data-dismiss="${u.key}" type="button">닫기</button>` : ''}</li>`).join('')}</ul>` : ''; };
-  const addBtn = (cid) => `<label class="btn small primary pdf-add"><input type="file" accept="application/pdf,.pdf" multiple data-addto="${esc(cid)}">＋ PDF 추가</label>`;
-  $app.innerHTML = `<div class="page-head"><div><h1>PDF 서재</h1><p>올린 PDF를 원본 모양 그대로 읽습니다. 강좌별로 묶고 순서를 정할 수 있으며, 글만 모아 보거나 소리 내어 읽어 줄 수도 있습니다.</p></div>
-      <div class="pdf-tools"><div class="seg pdf-viewmode" role="group" aria-label="보기 방식"><button type="button" data-view="grid" class="${mode === 'grid' ? 'on' : ''}" aria-pressed="${mode === 'grid'}">격자</button><button type="button" data-view="list" class="${mode === 'list' ? 'on' : ''}" aria-pressed="${mode === 'list'}">목록</button></div>
-        ${canUp ? '<button class="btn primary" id="pdf-new-course" type="button">＋ 새 강좌</button>' : ''}</div></div>
-    ${!total && !courses.length ? (canUp ? `<label class="imp-drop pdf-drop" data-drop=""><input type="file" accept="application/pdf,.pdf" multiple data-addto=""><b>PDF를 끌어다 놓거나 눌러서 올리세요</b><span>한 파일에 20MB까지 올릴 수 있습니다. 먼저 ‘＋ 새 강좌’로 강좌를 만들고 그 안에 넣어도 됩니다.</span></label>${ups('')}` : emptyState('아직 올린 PDF가 없습니다', '편집 권한이 있는 사람이 PDF를 올리면 여기에 나타납니다.'))
-    : sections.map((sec) => `<section class="pdf-sec" data-drop="${esc(sec.id)}">
-      ${sec.title ? `<div class="pdf-sec-head"><div><h2>${sec.c && courseLectures(sec.c).length ? `<a href="#c-${esc(sec.id)}">${esc(sec.title)}</a>` : esc(sec.title)}</h2>${sec.sub ? `<p>${esc(sec.sub)}</p>` : ''}<span class="muted">PDF ${sec.items.length}개${sec.c && courseLectures(sec.c).length ? ` · 강의 ${courseLectures(sec.c).length}개` : ''}</span></div>
-        ${canUp ? `<div class="row-actions">${addBtn(sec.id)}${sec.c ? `<button class="btn small" type="button" data-cedit="${esc(sec.id)}">강좌 정보</button><button class="btn small danger" type="button" data-cdel="${esc(sec.id)}">강좌 삭제</button>` : ''}</div>` : ''}</div>`
-        : (canUp ? `<div class="pdf-sec-head"><div></div><div class="row-actions">${addBtn('')}</div></div>` : '')}
-      ${ups(sec.id)}
-      ${sec.items.length ? (mode === 'list' ? `<ol class="pdf-list">${sec.items.map((p, i) => pdfItemHTML(p, i, sec.items.length, sec.id, 'list')).join('')}</ol>`
-        : `<div class="grid pdf-grid">${sec.items.map((p, i) => pdfItemHTML(p, i, sec.items.length, sec.id, 'grid')).join('')}</div>`)
-        : `<p class="pdf-empty">${canUp ? '아직 PDF가 없습니다. ‘＋ PDF 추가’를 누르거나 이곳에 PDF를 끌어다 놓으세요.' : '아직 PDF가 없습니다.'}</p>`}
-    </section>`).join('')}`;
-  $app.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { localStorageSet('pdfview', b.dataset.view); viewPdfs(); }));
-  document.getElementById('pdf-new-course')?.addEventListener('click', () => pdfCourseForm(null));
-  $app.querySelectorAll('input[data-addto]').forEach((inp) => inp.addEventListener('change', () => { const fs = [...inp.files]; inp.value = ''; addToShelf(fs, inp.dataset.addto); }));
-  if (canUp) $app.querySelectorAll('[data-drop]').forEach((z) => {
+// PDF 목록(격자/목록). manage가 참이면 강좌 화면에서 순서·이름·강좌·삭제를 다룬다.
+const pdfViewMode = () => (localStorageGet('pdfview') === 'list' ? 'list' : 'grid');
+const pdfViewSeg = () => { const m = pdfViewMode(); return `<div class="seg pdf-viewmode" role="group" aria-label="보기 방식"><button type="button" data-view="grid" class="${m === 'grid' ? 'on' : ''}" aria-pressed="${m === 'grid'}">격자</button><button type="button" data-view="list" class="${m === 'list' ? 'on' : ''}" aria-pressed="${m === 'list'}">목록</button></div>`; };
+function pdfItemsHTML(items, cid, manage) {
+  const m = pdfViewMode();
+  return m === 'list' ? `<ol class="pdf-list">${items.map((p, i) => pdfItemHTML(p, i, items.length, cid, 'list', manage)).join('')}</ol>`
+    : `<div class="grid pdf-grid">${items.map((p, i) => pdfItemHTML(p, i, items.length, cid, 'grid', manage)).join('')}</div>`;
+}
+function pdfUploadsHTML(cid) {
+  const us = PL.uploads.filter((u) => (u.courseId || '') === cid);
+  return us.length ? `<ul class="pl-ups">${us.map((u) => `<li class="${u.error ? 'err' : ''}"><b>${esc(u.name)}</b> <span>${esc(u.error || u.step + '…')}</span>${u.error ? ` <button class="btn small" data-dismiss="${u.key}" type="button">닫기</button>` : ''}</li>`).join('')}</ul>` : '';
+}
+function bindPdfList(root, rerender) {
+  root.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { localStorageSet('pdfview', b.dataset.view); rerender(); }));
+  root.querySelectorAll('input[data-addto]').forEach((inp) => inp.addEventListener('change', () => { const fs = [...inp.files]; inp.value = ''; addToShelf(fs, inp.dataset.addto); }));
+  if (S.canEdit) root.querySelectorAll('[data-drop]').forEach((z) => {
     z.addEventListener('dragover', (e) => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; e.preventDefault(); z.classList.add('over'); });
     z.addEventListener('dragleave', (e) => { if (!z.contains(e.relatedTarget)) z.classList.remove('over'); });
     z.addEventListener('drop', (e) => { e.preventDefault(); z.classList.remove('over'); addToShelf(e.dataTransfer.files, z.dataset.drop); });
   });
-  $app.querySelectorAll('[data-cedit]').forEach((b) => b.addEventListener('click', () => pdfCourseForm(S.courses.get(b.dataset.cedit))));
-  $app.querySelectorAll('[data-cdel]').forEach((b) => b.addEventListener('click', () => { const c = S.courses.get(b.dataset.cdel); if (c) deleteCourse(c, 'pdfs'); }));
-  $app.querySelectorAll('[data-pmove]').forEach((b) => b.addEventListener('click', () => movePdf(b.dataset.cid, Number(b.dataset.pmove), Number(b.dataset.dir))));
-  $app.querySelectorAll('[data-pcourse]').forEach((b) => b.addEventListener('click', () => { const p = S.pdfs.get(b.dataset.pcourse); if (p) pdfMoveCourse(p); }));
-  $app.querySelectorAll('[data-dismiss]').forEach((b) => b.addEventListener('click', () => { PL.uploads = PL.uploads.filter((u) => String(u.key) !== b.dataset.dismiss); plRender(); }));
-  $app.querySelectorAll('[data-ren]').forEach((b) => b.addEventListener('click', () => {
+  root.querySelectorAll('[data-pmove]').forEach((b) => b.addEventListener('click', () => movePdf(b.dataset.cid, Number(b.dataset.pmove), Number(b.dataset.dir))));
+  root.querySelectorAll('[data-pcourse]').forEach((b) => b.addEventListener('click', () => { const p = S.pdfs.get(b.dataset.pcourse); if (p) pdfMoveCourse(p); }));
+  root.querySelectorAll('[data-dismiss]').forEach((b) => b.addEventListener('click', () => { PL.uploads = PL.uploads.filter((u) => String(u.key) !== b.dataset.dismiss); plRender(); }));
+  root.querySelectorAll('[data-ren]').forEach((b) => b.addEventListener('click', () => {
     const p = S.pdfs.get(b.dataset.ren); if (!p) return;
     modal(`<h2>이름 바꾸기</h2><form><div class="field"><label for="pdf-title">제목</label><input id="pdf-title" maxlength="200"></div><div class="modal-actions"><button class="btn" type="button" data-close>취소</button><button class="btn primary">저장</button></div></form>`, (d) => {
       const inp = d.querySelector('#pdf-title'); inp.value = p.title;
@@ -1794,7 +1775,7 @@ function viewPdfs() {
         if (await write(() => S.db.doc('pdfs/' + p.id).update({ title: t, updatedAt: now() }), '이름을 바꿨습니다.')) d.close(); });
     });
   }));
-  $app.querySelectorAll('[data-delpdf]').forEach((b) => b.addEventListener('click', async () => {
+  root.querySelectorAll('[data-delpdf]').forEach((b) => b.addEventListener('click', async () => {
     const p = S.pdfs.get(b.dataset.delpdf); if (!p) return; const ls = pdfLectures(p.id);
     if (!await confirmBox('PDF 삭제', `‘${p.title}’을(를) 서재와 저장소에서 지웁니다.${ls.length ? ` 이 PDF로 만든 강의 ${ls.length}편은 그대로 남지만 ‘원본 PDF 읽기’ 링크는 사라집니다.` : ''} 되돌릴 수 없습니다.`, '삭제', true)) return;
     if (await write(() => S.db.doc('pdfs/' + p.id).delete(), 'PDF를 지웠습니다.')) {
@@ -1802,6 +1783,48 @@ function viewPdfs() {
       for (const aid of [p.assetId, p.thumbId].filter(Boolean)) { try { await assets?.delete(aid); } catch (e) { console.error(e); } }
     }
   }));
+}
+// 분류 없는 PDF를 이 강좌로 가져온다
+function pdfAdopt(c) {
+  const loose = pdfsIn('');
+  if (!loose.length) return toast('강좌에 넣지 않은 PDF가 없습니다.');
+  modal(`<h2>PDF 서재에서 가져오기</h2><form><p class="muted">아직 강좌에 넣지 않은 PDF입니다. 고른 PDF는 ‘${esc(c.title)}’의 맨 뒤에 들어갑니다.</p>
+    <div class="adopt-list">${loose.map((p) => `<label><input type="checkbox" value="${esc(p.id)}"><span>${esc(p.title)}<small>${Number(p.pages) || '?'}쪽 · ${fmtDate(p.createdAt)}</small></span></label>`).join('')}</div>
+    <div class="modal-actions"><button class="btn" type="button" data-close>취소</button><button class="btn primary" id="adopt-go">가져오기</button></div></form>`, (d) => {
+    d.querySelector('form').addEventListener('submit', async (e) => {
+      e.preventDefault(); const ids = [...d.querySelectorAll('input:checked')].map((x) => x.value); if (!ids.length) return toast('가져올 PDF를 고르세요.');
+      const go = d.querySelector('#adopt-go'); go.disabled = true; const base = nextPdfOrder(c.id);
+      const ok = await write(async () => { for (const [i, id] of ids.entries()) { go.textContent = `가져오는 중… ${i + 1}/${ids.length}`; await S.db.doc('pdfs/' + id).update({ courseId: c.id, order: base + i, updatedAt: now() }); } }, `PDF ${ids.length}개를 가져왔습니다.`);
+      if (ok) d.close(); else go.disabled = false;
+    });
+  });
+}
+// 강좌 화면의 PDF 칸
+function coursePdfSectionHTML(c) {
+  const ps = pdfsIn(c.id); const canUp = S.canEdit; const loose = canUp ? pdfsIn('').length : 0;
+  if (!ps.length && !canUp) return '';
+  return `<section class="pdf-sec course-pdfs" data-drop="${esc(c.id)}">
+    <div class="pdf-sec-head"><div><h2>PDF</h2><span class="muted">${ps.length ? `PDF ${ps.length}개 · 원본 모양 그대로 읽습니다` : '이 강좌에서 읽을 PDF를 넣으세요'}</span></div>
+      <div class="row-actions">${ps.length ? pdfViewSeg() : ''}${canUp ? `<label class="btn small primary pdf-add"><input type="file" accept="application/pdf,.pdf" multiple data-addto="${esc(c.id)}">＋ PDF 추가</label>${loose ? `<button class="btn small" type="button" id="pdf-adopt">서재에서 가져오기 (${loose})</button>` : ''}` : ''}</div></div>
+    ${pdfUploadsHTML(c.id)}
+    ${ps.length ? pdfItemsHTML(ps, c.id, true) : `<p class="pdf-empty">아직 PDF가 없습니다. ‘＋ PDF 추가’를 누르거나 이곳에 PDF를 끌어다 놓으세요. 한 파일에 20MB까지 올릴 수 있습니다.</p>`}
+  </section>`;
+}
+// PDF 서재: 모든 PDF를 강좌별로 모아 보기만 한다. 올리기·정리는 강좌 화면에서.
+function viewPdfs() {
+  document.title = 'PDF 서재 · 강의 서재';
+  const courses = pdfCourses(); const loose = pdfsIn('');
+  const sections = [...courses.map((c) => ({ c, id: c.id, title: c.title, sub: c.subtitle, items: pdfsIn(c.id) })),
+    ...(loose.length ? [{ c: null, id: '', title: '분류 없음', sub: '아직 강좌에 넣지 않은 PDF입니다. 강좌 화면의 ‘서재에서 가져오기’로 강좌에 넣을 수 있습니다.', items: loose }] : [])];
+  $app.innerHTML = `<div class="page-head"><div><h1>PDF 서재</h1><p>모든 강좌의 PDF를 한곳에서 찾아 원본 모양 그대로 읽습니다.${S.canEdit ? ' PDF를 올리거나 순서를 바꾸려면 <a href="#">강좌</a>에서 강좌를 열어 주세요.' : ''}</p></div>
+      <div class="pdf-tools">${S.pdfs.size ? pdfViewSeg() : ''}</div></div>
+    ${!S.pdfs.size ? emptyState('아직 올린 PDF가 없습니다', S.canEdit ? '강좌 탭에서 강좌를 만들고, 강좌 화면의 ‘＋ PDF 추가’로 PDF를 넣으면 여기에 모입니다.' : '편집 권한이 있는 사람이 PDF를 올리면 여기에 나타납니다.', S.canEdit ? '<p><a class="btn" href="#">강좌로 가기</a></p>' : '')
+    : sections.map((sec) => `<section class="pdf-sec">
+      <div class="pdf-sec-head"><div><h2>${sec.c ? `<a href="#c-${esc(sec.id)}">${esc(sec.title)}</a>` : esc(sec.title)}</h2>${sec.sub ? `<p>${esc(sec.sub)}</p>` : ''}<span class="muted">PDF ${sec.items.length}개${sec.c && courseLectures(sec.c).length ? ` · 강의 ${courseLectures(sec.c).length}개` : ''}</span></div>
+        ${sec.c ? `<div class="row-actions"><a class="btn small" href="#c-${esc(sec.id)}">강좌 열기</a></div>` : ''}</div>
+      ${pdfItemsHTML(sec.items, sec.id, false)}
+    </section>`).join('')}`;
+  bindPdfList($app, viewPdfs);
 }
 
 /* --- 읽기 화면 --- */
@@ -1816,7 +1839,7 @@ async function viewPdf(id, startPage) {
   document.title = `${p.title} · PDF 서재`;
   const lectures = pdfLectures(id);
   $app.innerHTML = `<div class="pdf-view">
-    <div class="eyebrow"><a href="#pdfs">PDF 서재</a> ›${pdfCourseOf(p) ? ` ${S.courses.get(p.courseId) && courseLectures(S.courses.get(p.courseId)).length ? `<a href="#c-${esc(p.courseId)}">${esc(S.courses.get(p.courseId).title)}</a>` : esc(S.courses.get(p.courseId).title)} · ${pdfsIn(p.courseId).findIndex((x) => x.id === p.id) + 1}번째 ›` : ''}</div>
+    <div class="eyebrow"><a href="#pdfs">PDF 서재</a> ›${pdfCourseOf(p) ? ` <a href="#c-${esc(p.courseId)}">${esc(S.courses.get(p.courseId).title)}</a> · ${pdfsIn(p.courseId).findIndex((x) => x.id === p.id) + 1}번째 ›` : ''}</div>
     <h1 class="pdf-title">${esc(p.title)}</h1>
     ${lectures.length ? `<p class="pdf-lect">이 PDF로 만든 강의: ${lectures.map((l) => `<a href="#${l.status === 'published' ? 'l-' : l.status === 'rejected' ? 'r-' : 'review-'}${esc(l.id)}">${esc(l.title)}</a>`).join(' · ')}</p>` : ''}
     <div class="pdf-bar" role="toolbar" aria-label="PDF 읽기 도구">
@@ -2000,16 +2023,18 @@ flowchart LR
 
 표: PDF 서재의 읽기 기능
 
-PDF는 **강좌**별로 묶어 둘 수 있습니다. PDF 서재의 **＋ 새 강좌**로 강좌를 만들고, 강좌마다 있는 **＋ PDF 추가**를 누르거나 그 강좌 칸에 PDF를 끌어다 놓으면 그 강좌의 맨 뒤에 들어갑니다. 강좌는 강의 강좌와 같은 목록이라, 강의가 있는 강좌에 PDF를 넣으면 강좌 화면 아래에 **원본 PDF** 목록이 함께 보입니다.
+PDF는 **강좌**에 넣어 둡니다. **강좌** 탭에서 **＋ 새 강좌**로 강좌를 만들고, 강좌 화면의 **PDF** 칸에서 **＋ PDF 추가**를 누르거나 그 칸에 PDF를 끌어다 놓으면 그 강좌의 맨 뒤에 들어갑니다. **PDF 서재** 탭은 모든 강좌의 PDF를 강좌별로 모아 보는 곳입니다.
 
-| 기능 | 설명 |
-|---|---|
-| 격자 / 목록 | 표지를 크게 보는 격자 보기와 한 줄씩 보는 목록 보기를 오갑니다. 고른 방식은 이 브라우저에 기억합니다 |
-| 순서 바꾸기 | 격자에서는 ◀ ▶, 목록에서는 ↑ ↓ 로 강좌 안의 순서를 바꿉니다 |
-| 강좌 바꾸기 | PDF를 다른 강좌나 ‘분류 없음’으로 옮깁니다 |
-| 강좌 삭제 | 강좌를 지워도 PDF는 남아 ‘분류 없음’으로 갑니다 |
+| 기능 | 어디서 | 설명 |
+|---|---|---|
+| PDF 추가 | 강좌 화면 | 누르거나 끌어다 놓아 올립니다. 한 파일에 20MB까지 |
+| 서재에서 가져오기 | 강좌 화면 | 아직 강좌에 넣지 않은 PDF를 골라 이 강좌로 가져옵니다 |
+| 순서 바꾸기 | 강좌 화면 | 격자에서는 ◀ ▶, 목록에서는 ↑ ↓ |
+| 이름·강좌 바꾸기, 삭제 | 강좌 화면 | PDF마다 있는 단추로 합니다 |
+| 격자 / 목록 | 두 곳 모두 | 고른 보기 방식은 이 브라우저에 기억합니다 |
+| 강좌 삭제 | 강좌 화면 | 강좌를 지워도 PDF는 남아 ‘분류 없음’으로 갑니다 |
 
-표: PDF 서재의 강좌 기능
+표: PDF 관리 기능
 
 > [!참고] 올릴 수 있는 파일
 > 한 파일에 20MB까지 올릴 수 있고, 편집 권한이 있는 사람만 올리거나 지울 수 있습니다. 올린 PDF는 이 앱을 볼 수 있는 사람 모두가 읽을 수 있습니다.
