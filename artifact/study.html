@@ -210,6 +210,11 @@ main { max-width: 1180px; margin: 0 auto; padding-block: 32px 96px;
 .pdf-row .course-meta { margin-top: 4px; }
 .pdf-row-act { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
 .course-pdfs { margin-top: 32px; }
+.pdf-sec-head h2 { display: flex; align-items: center; gap: 6px; }
+.pdf-fold { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink-2); cursor: pointer; font-size: 15px; padding: 0; }
+.pdf-fold:hover { border-color: var(--accent); color: var(--accent); }
+.pdf-fold span { transition: transform .15s; } .pdf-sec.folded .pdf-fold span { transform: rotate(-90deg); }
+.pdf-sec.folded { margin-bottom: 14px; } .pdf-sec.folded .pdf-sec-head { margin-bottom: 0; }
 .pdf-sec-head .row-actions .seg { margin: 0; } .pdf-sec-head .row-actions .seg button { padding: 4px 12px; font-size: 14px; }
 .adopt-list { display: grid; gap: 6px; max-height: 50vh; overflow: auto; margin: 10px 0; }
 .adopt-list label { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
@@ -1810,21 +1815,27 @@ function coursePdfSectionHTML(c) {
     ${ps.length ? pdfItemsHTML(ps, c.id, true) : `<p class="pdf-empty">아직 PDF가 없습니다. ‘＋ PDF 추가’를 누르거나 이곳에 PDF를 끌어다 놓으세요. 한 파일에 20MB까지 올릴 수 있습니다.</p>`}
   </section>`;
 }
+// 접어 둔 강좌 칸(이 브라우저에 기억)
+function pdfFolded() { try { return new Set(JSON.parse(localStorageGet('pdffold') || '[]')); } catch { return new Set(); } }
+function savePdfFolded(set) { localStorageSet('pdffold', JSON.stringify([...set])); }
 // PDF 서재: 모든 PDF를 강좌별로 모아 보기만 한다. 올리기·정리는 강좌 화면에서.
 function viewPdfs() {
   document.title = 'PDF 서재 · 강의 서재';
   const courses = pdfCourses(); const loose = pdfsIn('');
   const sections = [...courses.map((c) => ({ c, id: c.id, title: c.title, sub: c.subtitle, items: pdfsIn(c.id) })),
     ...(loose.length ? [{ c: null, id: '', title: '분류 없음', sub: '아직 강좌에 넣지 않은 PDF입니다. 강좌 화면의 ‘서재에서 가져오기’로 강좌에 넣을 수 있습니다.', items: loose }] : [])];
+  const folded = pdfFolded(); const fkey = (sec) => sec.id || '__none';
   $app.innerHTML = `<div class="page-head"><div><h1>PDF 서재</h1><p>모든 강좌의 PDF를 한곳에서 찾아 원본 모양 그대로 읽습니다.${S.canEdit ? ' PDF를 올리거나 순서를 바꾸려면 <a href="#">강좌</a>에서 강좌를 열어 주세요.' : ''}</p></div>
-      <div class="pdf-tools">${S.pdfs.size ? pdfViewSeg() : ''}</div></div>
+      <div class="pdf-tools">${sections.length > 1 ? `<button class="btn small" type="button" id="fold-all">${sections.every((x) => folded.has(fkey(x))) ? '모두 펴기' : '모두 접기'}</button>` : ''}${S.pdfs.size ? pdfViewSeg() : ''}</div></div>
     ${!S.pdfs.size ? emptyState('아직 올린 PDF가 없습니다', S.canEdit ? '강좌 탭에서 강좌를 만들고, 강좌 화면의 ‘＋ PDF 추가’로 PDF를 넣으면 여기에 모입니다.' : '편집 권한이 있는 사람이 PDF를 올리면 여기에 나타납니다.', S.canEdit ? '<p><a class="btn" href="#">강좌로 가기</a></p>' : '')
-    : sections.map((sec) => `<section class="pdf-sec">
-      <div class="pdf-sec-head"><div><h2>${sec.c ? `<a href="#c-${esc(sec.id)}">${esc(sec.title)}</a>` : esc(sec.title)}</h2>${sec.sub ? `<p>${esc(sec.sub)}</p>` : ''}<span class="muted">PDF ${sec.items.length}개${sec.c && courseLectures(sec.c).length ? ` · 강의 ${courseLectures(sec.c).length}개` : ''}</span></div>
+    : sections.map((sec) => { const isF = folded.has(fkey(sec)); return `<section class="pdf-sec${isF ? ' folded' : ''}">
+      <div class="pdf-sec-head"><div><h2><button class="pdf-fold" type="button" data-fold="${esc(fkey(sec))}" aria-expanded="${!isF}" aria-label="${esc(sec.title)} PDF 목록 ${isF ? '펴기' : '접기'}"><span aria-hidden="true">▾</span></button>${sec.c ? `<a href="#c-${esc(sec.id)}">${esc(sec.title)}</a>` : esc(sec.title)}</h2>${sec.sub ? `<p>${esc(sec.sub)}</p>` : ''}<span class="muted">PDF ${sec.items.length}개${sec.c && courseLectures(sec.c).length ? ` · 강의 ${courseLectures(sec.c).length}개` : ''}</span></div>
         ${sec.c ? `<div class="row-actions"><a class="btn small" href="#c-${esc(sec.id)}">강좌 열기</a></div>` : ''}</div>
-      ${pdfItemsHTML(sec.items, sec.id, false)}
-    </section>`).join('')}`;
+      ${isF ? '' : pdfItemsHTML(sec.items, sec.id, false)}
+    </section>`; }).join('')}`;
   bindPdfList($app, viewPdfs);
+  $app.querySelectorAll('[data-fold]').forEach((b) => b.addEventListener('click', () => { const f = pdfFolded(); const k = b.dataset.fold; f.has(k) ? f.delete(k) : f.add(k); savePdfFolded(f); viewPdfs(); }));
+  document.getElementById('fold-all')?.addEventListener('click', () => { const all = sections.every((x) => folded.has(fkey(x))); savePdfFolded(all ? new Set() : new Set(sections.map(fkey))); viewPdfs(); });
 }
 
 /* --- 읽기 화면 --- */
