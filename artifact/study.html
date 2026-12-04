@@ -808,6 +808,7 @@ function viewCourse(cid) {
 }
 // 강좌 삭제: 강의는 검토함으로 되돌리거나(되살릴 수 있음) 함께 지운다(되돌릴 수 없음)
 function deleteCourse(c, back = '') {
+  if (PL.uploads.some((u) => (u.courseId || '') === c.id && !u.error)) return toast('이 강좌에 PDF를 올리는 중입니다. 다 올라간 뒤에 삭제해 주세요.');
   const ls = (c.order || []).map((id) => S.lectures.get(id)).filter((l) => l && l.courseId === c.id);
   const n = ls.length; const ps = pdfsIn(c.id);
   modal(`<h2>강좌 삭제</h2><form class="del-course">
@@ -1698,6 +1699,7 @@ async function addToShelf(list, courseId = '') {
   const fresh = [...list].filter((x) => /\.pdf$/i.test(x.name) || x.type === 'application/pdf');
   if (!fresh.length) return toast('PDF 파일만 올릴 수 있습니다.');
   for (const file of fresh) {
+    if (courseId && !S.courses.has(courseId)) courseId = ''; // 올리는 도중 강좌가 지워졌으면 '분류 없음'으로
     const u = { key: ++plSeq, name: file.name, courseId, step: '기다리는 중', error: '' }; PL.uploads.push(u); plRender();
     try { await savePdfToShelf(file, { courseId }, (s) => { u.step = s; plRender(); }); PL.uploads = PL.uploads.filter((x) => x !== u); toast(`‘${file.name}’을(를) 서재에 넣었습니다.`); }
     catch (e) { u.error = e?.code === 'too_large' ? '20MB를 넘어 올릴 수 없습니다.' : e?.code === 'quota_exceeded' ? '저장 공간이 가득 찼습니다.' : (e?.message || '올리지 못했습니다.'); console.error(e); }
